@@ -209,6 +209,68 @@
       color: var(--accent);
     }
 
+    /* Sub-mode Switch (Error Codes vs Power Up Test vs Bin Copy) */
+    .sub-tabs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .sub-tab {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      border-radius: 12px;
+      padding: 10px 8px;
+      font-size: var(--fs-small);
+      font-weight: 800;
+      text-align: center;
+      cursor: pointer;
+    }
+    .sub-tab.active {
+      background: var(--surface-2);
+      border-color: var(--accent);
+      color: var(--text);
+    }
+    .red-block-tag {
+      display: inline-block;
+      background: #dc2626;
+      color: #ffffff;
+      font-weight: 900;
+      padding: 3px 10px;
+      border-radius: 6px;
+      font-size: 16px;
+      margin-right: 8px;
+      letter-spacing: 0.5px;
+    }
+    .put-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+      margin-bottom: 14px;
+    }
+    .put-card h3 {
+      margin: 0 0 12px;
+      font-size: var(--fs-title);
+      color: var(--accent);
+    }
+    .red-item {
+      background: var(--surface-2);
+      border-left: 4px solid #dc2626;
+      border-radius: 10px;
+      padding: 12px 14px;
+      margin-bottom: 10px;
+    }
+    .red-item-title {
+      font-weight: 800;
+      margin-bottom: 6px;
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
     /* Search Box */
     .search-wrap {
       position: sticky;
@@ -495,19 +557,136 @@
     </nav>
 
     <div id="cryoView">
-      <div class="search-wrap">
-        <div class="search-box">
-          <input id="searchInput" class="search-input" type="search" placeholder="输代码(50012) 或 关键词(堵塞/漏气/负压)..." />
-          <button id="clearBtn" class="clear-btn" aria-label="清空">✕</button>
+      <div class="sub-tabs">
+        <button class="sub-tab active" data-sub="errors">📋 报错速查</button>
+        <button class="sub-tab" data-sub="powerup">🔧 系统自检</button>
+        <button class="sub-tab" data-sub="bin">💾 Bin 文件</button>
+      </div>
+
+      <div id="errorsPanel">
+        <div class="search-wrap">
+          <div class="search-box">
+            <input id="searchInput" class="search-input" type="search" placeholder="输代码(50012) 或 关键词(堵塞/漏气/负压)..." />
+            <button id="clearBtn" class="clear-btn" aria-label="清空">✕</button>
+          </div>
+        </div>
+
+        <div id="quickChips" class="chips"></div>
+        <div class="count-bar">
+          <span id="countText">加载中...</span>
+          <span id="updateText"></span>
+        </div>
+        <div id="cardList" class="card-list"></div>
+      </div>
+
+      <div id="powerupPanel" style="display:none;">
+        <div class="put-card">
+          <h3>🔧 怎么做 Power Up Test（系统自检）</h3>
+          <ol class="steps">
+            <li><span class="step-num">1</span><span><strong>拔掉所有附件</strong>：断开 203CX 同轴气管、2037A 电缆、2035U 自动连接盒和废气软管，<strong>盖紧主机防尘塞</strong>。</span></li>
+            <li><span class="step-num">2</span><span><strong>确认供电与气源</strong>：主机插在独立墙壁插座（远离射频/高频设备），气瓶已开且压力正常。</span></li>
+            <li><span class="step-num">3</span><span><strong>进入自检界面</strong>：屏幕依次点击 <strong>Service System → Power Up Tests → Power Up Test</strong> 开始执行。</span></li>
+            <li><span class="step-num">4</span><span><strong>判读结果</strong>：全部无红色＝<strong>通过</strong>；出现<strong>红色小方块＝该项不通过</strong>，请立刻拍照发给售后工程师！</span></li>
+          </ol>
+
+          <div class="sec" style="margin-top:20px;">
+            <div class="sec-label">📷 操作步骤图解（共 4 步）</div>
+            <div class="img-box">
+              <img src="./assets/powerup_test_1.jpg" alt="Power Up Test 步骤 1" loading="lazy" />
+              <div class="img-caption">图 1 / 4：进入 Service System 界面</div>
+            </div>
+            <div class="img-box">
+              <img src="./assets/powerup_test_2.jpg" alt="Power Up Test 步骤 2" loading="lazy" />
+              <div class="img-caption">图 2 / 4：选择 Power Up Tests</div>
+            </div>
+            <div class="img-box">
+              <img src="./assets/powerup_test_3.jpg" alt="Power Up Test 步骤 3" loading="lazy" />
+              <div class="img-caption">图 3 / 4：执行 Power Up Test 自检</div>
+            </div>
+            <div class="img-box">
+              <img src="./assets/powerup_test_4.jpg" alt="Power Up Test 步骤 4" loading="lazy" />
+              <div class="img-caption">图 4 / 4：判读结果（红色小方块＝不通过）</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="put-card">
+          <h3>🟥 常见红色小方块含义速查</h3>
+
+          <div class="red-item">
+            <div class="red-item-title"><span class="red-block-tag">TMT</span><span>温度测量自检失败（Temperature Measurement Test）</span></div>
+            <div><strong>含义</strong>：主机温度采集电路的增益/偏置校准异常。<br/><strong>现场动作</strong>：换独立墙壁插座、确认接地良好并远离高频设备后重启复测；仍变红需联系售后排查温度板或校准。</div>
+          </div>
+
+          <div class="red-item">
+            <div class="red-item-title"><span class="red-block-tag">Watchdog</span><span>看门狗 / 安全监控自检失败</span></div>
+            <div><strong>含义</strong>：主机安全监控硬件或控制板自检未通过。<br/><strong>现场动作</strong>：确认空载（拔掉所有附件）后彻底关机重启复测；仍变红需停机联系售后。</div>
+          </div>
+
+          <div class="red-item">
+            <div class="red-item-title"><span class="red-block-tag">FM1 / Flow</span><span>流量计自检失败</span></div>
+            <div><strong>含义</strong>：待机基线流量偏高或零点漂移（常伴 11200 或 Baseline Flow）。<br/><strong>现场动作</strong>：确认防尘塞已盖紧、未接任何气管后重启复测；仍变红需售后排查 CV4 阀或流量计。</div>
+          </div>
+
+          <div class="red-item">
+            <div class="red-item-title"><span class="red-block-tag">PT0 / PT5 / PT6</span><span>压力传感器自检失败</span></div>
+            <div><strong>含义</strong>：高压气源（PT0）、球囊充气压（PT5）或真空回气压（PT6）读数超差。<br/><strong>现场动作</strong>：确认气罐已拧开且有气、废气管已拔掉后重启复测；仍变红需售后校准传感器或查真空泵。</div>
+          </div>
+
+          <div class="red-item">
+            <div class="red-item-title"><span class="red-block-tag">TS2 / Sub-cooler</span><span>预冷器温度自检失败</span></div>
+            <div><strong>含义</strong>：开机预冷时间不足（常伴 50018），或 TS2 温度传感器异常。<br/><strong>现场动作</strong>：保持主机开机静置 5 分钟后再跑一次 Power Up Test；仍变红需联系售后。</div>
+          </div>
+
+          <div class="red-item">
+            <div class="red-item-title"><span class="red-block-tag">LC1 / Load Cell</span><span>气罐称重自检失败</span></div>
+            <div><strong>含义</strong>：气罐用空、未坐正、称重盘卡杂物或称重传感器异常（常伴 50013）。<br/><strong>现场动作</strong>：打开后门确认满瓶、坐正、软管未拉扯、底盘无杂物后重启复测。</div>
+          </div>
+
+          <div class="red-item">
+            <div class="red-item-title"><span class="red-block-tag">Valve</span><span>电磁阀 / 阀板自检失败</span></div>
+            <div><strong>含义</strong>：主机内部阀件或 Valve Board 驱动自检未通过。<br/><strong>现场动作</strong>：拔掉所有附件重启复测；仍变红需停机报修。</div>
+          </div>
         </div>
       </div>
 
-      <div id="quickChips" class="chips"></div>
-      <div class="count-bar">
-        <span id="countText">加载中...</span>
-        <span id="updateText"></span>
+      <div id="binPanel" style="display:none;">
+        <div class="put-card">
+          <h3>💾 Bin 文件（病例日志）拷贝方法</h3>
+          <div class="sec redline-box" style="margin-top:0; margin-bottom:16px;">
+            <div class="sec-label">⚠️ 拷贝前必看</div>
+            <div>请准备 <strong>FAT / FAT32 格式</strong>的普通 U 盘（不支持 NTFS/exFAT）。若拷贝时提示 <code>19300~19307</code>，先尝试换列表里的其他病例、换小容量 FAT32 U 盘或重启主机后重试。</div>
+          </div>
+          <div class="img-box">
+            <img src="./assets/bin_copy_1.jpg" alt="Bin 文件拷贝步骤 1" loading="lazy" />
+            <div class="img-caption">图 1 / 2：Bin 文件拷贝图文指引（第 1 页）</div>
+          </div>
+          <div class="img-box">
+            <img src="./assets/bin_copy_2.jpg" alt="Bin 文件拷贝步骤 2" loading="lazy" />
+            <div class="img-caption">图 2 / 2：Bin 文件拷贝图文指引（第 2 页）</div>
+          </div>
+        </div>
+
+        <div class="put-card">
+          <h3>🔍 Bin 文件查看方法</h3>
+          <div class="img-box">
+            <img src="./assets/bin_view_1.jpg" alt="Bin 文件查看步骤 1" loading="lazy" />
+            <div class="img-caption">图 1 / 4：Bin 文件查看指引（第 1 页）</div>
+          </div>
+          <div class="img-box">
+            <img src="./assets/bin_view_2.jpg" alt="Bin 文件查看步骤 2" loading="lazy" />
+            <div class="img-caption">图 2 / 4：Bin 文件查看指引（第 2 页）</div>
+          </div>
+          <div class="img-box">
+            <img src="./assets/bin_view_3.jpg" alt="Bin 文件查看步骤 3" loading="lazy" />
+            <div class="img-caption">图 3 / 4：Bin 文件查看指引（第 3 页）</div>
+          </div>
+          <div class="img-box">
+            <img src="./assets/bin_view_4.jpg" alt="Bin 文件查看步骤 4" loading="lazy" />
+            <div class="img-caption">图 4 / 4：Bin 文件查看指引（第 4 页）</div>
+          </div>
+        </div>
       </div>
-      <div id="cardList" class="card-list"></div>
     </div>
 
     <div id="comingView" class="coming-soon" style="display:none;">
@@ -606,6 +785,22 @@
       });
     });
 
+    // 3.5 冷冻子功能切换（报错速查 vs Power Up Test vs 拷 Bin）
+    const subTabs = document.querySelectorAll('.sub-tab');
+    const errorsPanel = document.getElementById('errorsPanel');
+    const powerupPanel = document.getElementById('powerupPanel');
+    const binPanel = document.getElementById('binPanel');
+    subTabs.forEach((st) => {
+      st.addEventListener('click', () => {
+        subTabs.forEach((x) => x.classList.remove('active'));
+        st.classList.add('active');
+        const sub = st.dataset.sub;
+        errorsPanel.style.display = sub === 'errors' ? 'block' : 'none';
+        powerupPanel.style.display = sub === 'powerup' ? 'block' : 'none';
+        binPanel.style.display = sub === 'bin' ? 'block' : 'none';
+      });
+    });
+
     // 4. 数据加载（优先读独立 data/cryo.json，file:// 本地双击时自动兜底）
     let allItems = [];
     const searchInput = document.getElementById('searchInput');
@@ -657,11 +852,15 @@
           `<li><span class="step-num">${i + 1}</span><span>${s}</span></li>`
         ).join('');
 
-        const imgHtml = item.image ? `
+        const imgHtml = (item.image ? `
               <div class="img-box">
                 <img src="${item.image}" alt="${item.code}" loading="lazy" />
                 ${item.imageCaption ? `<div class="img-caption">${item.imageCaption}</div>` : ''}
-              </div>` : '';
+              </div>` : '') + (item.extraImage ? `
+              <div class="img-box">
+                <img src="${item.extraImage}" alt="${item.code} 附图" loading="lazy" />
+                ${item.extraImageCaption ? `<div class="img-caption">${item.extraImageCaption}</div>` : ''}
+              </div>` : '');
 
         return `
           <article class="card ${isOpen ? 'open' : ''}">
