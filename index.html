@@ -1,0 +1,748 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark" data-font="large">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0b1120" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="报错速查" />
+  <link rel="manifest" href="./manifest.json" />
+  <title>CAS 现场报错速查</title>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --surface: #131c31;
+      --surface-2: #1b2742;
+      --border: #283655;
+      --text: #f1f5f9;
+      --text-muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-bg: rgba(56, 189, 248, 0.14);
+      --danger: #f87171;
+      --danger-bg: rgba(248, 113, 113, 0.14);
+      --danger-border: rgba(248, 113, 113, 0.45);
+      --warn: #fbbf24;
+      --warn-bg: rgba(251, 191, 36, 0.14);
+      --warn-border: rgba(251, 191, 36, 0.45);
+      --ok: #34d399;
+      --fs-base: 18px;
+      --fs-title: 22px;
+      --fs-code: 26px;
+      --fs-small: 15px;
+      --radius: 16px;
+    }
+
+    html[data-theme="light"] {
+      --bg: #f1f5f9;
+      --surface: #ffffff;
+      --surface-2: #e2e8f0;
+      --border: #cbd5e1;
+      --text: #0f172a;
+      --text-muted: #475569;
+      --accent: #0284c7;
+      --accent-bg: rgba(2, 132, 199, 0.12);
+      --danger: #dc2626;
+      --danger-bg: rgba(220, 38, 38, 0.08);
+      --danger-border: rgba(220, 38, 38, 0.35);
+      --warn: #b45309;
+      --warn-bg: rgba(245, 158, 11, 0.12);
+      --warn-border: rgba(245, 158, 11, 0.4);
+    }
+
+    html[data-font="xlarge"] {
+      --fs-base: 21px;
+      --fs-title: 25px;
+      --fs-code: 30px;
+      --fs-small: 17px;
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      font-size: var(--fs-base);
+      line-height: 1.6;
+      min-height: 100vh;
+    }
+
+    /* Gate */
+    #gate {
+      position: fixed;
+      inset: 0;
+      background: var(--bg);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      z-index: 100;
+    }
+    .gate-card {
+      width: 100%;
+      max-width: 420px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 32px 24px;
+      text-align: center;
+    }
+    .gate-badge {
+      display: inline-block;
+      padding: 6px 14px;
+      border-radius: 999px;
+      background: var(--accent-bg);
+      color: var(--accent);
+      font-size: var(--fs-small);
+      font-weight: 700;
+      margin-bottom: 14px;
+    }
+    .gate-card h1 {
+      margin: 0 0 8px;
+      font-size: 26px;
+    }
+    .gate-card p {
+      margin: 0 0 24px;
+      color: var(--text-muted);
+      font-size: var(--fs-small);
+    }
+    .gate-input {
+      width: 100%;
+      padding: 16px;
+      font-size: 22px;
+      text-align: center;
+      letter-spacing: 3px;
+      text-transform: uppercase;
+      border-radius: 14px;
+      border: 2px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      outline: none;
+      margin-bottom: 14px;
+    }
+    .gate-input:focus { border-color: var(--accent); }
+    .gate-btn {
+      width: 100%;
+      padding: 16px;
+      font-size: 20px;
+      font-weight: 700;
+      border: none;
+      border-radius: 14px;
+      background: var(--accent);
+      color: #0b1120;
+      cursor: pointer;
+    }
+    .gate-err {
+      color: var(--danger);
+      font-size: var(--fs-small);
+      min-height: 24px;
+      margin-top: 10px;
+    }
+
+    /* App Layout */
+    #app {
+      max-width: 720px;
+      margin: 0 auto;
+      padding: 14px 14px 48px;
+      display: none;
+    }
+
+    /* Top Header */
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .brand {
+      font-size: 20px;
+      font-weight: 800;
+      letter-spacing: 0.5px;
+    }
+    .brand span {
+      color: var(--accent);
+    }
+    .controls {
+      display: flex;
+      gap: 8px;
+    }
+    .ctrl-btn {
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 8px 12px;
+      font-size: 16px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .ctrl-btn.active {
+      border-color: var(--accent);
+      color: var(--accent);
+      background: var(--accent-bg);
+    }
+
+    /* Product Tabs */
+    .tabs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+    .tab {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      border-radius: 14px;
+      padding: 12px 8px;
+      font-size: var(--fs-small);
+      font-weight: 700;
+      text-align: center;
+      cursor: pointer;
+    }
+    .tab.active {
+      background: var(--accent-bg);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    /* Search Box */
+    .search-wrap {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: var(--bg);
+      padding: 6px 0 12px;
+    }
+    .search-box {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+    .search-input {
+      width: 100%;
+      padding: 16px 48px 16px 18px;
+      font-size: 20px;
+      border-radius: 16px;
+      border: 2px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      outline: none;
+    }
+    .search-input:focus { border-color: var(--accent); }
+    .clear-btn {
+      position: absolute;
+      right: 12px;
+      background: var(--surface-2);
+      color: var(--text);
+      border: none;
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      font-size: 18px;
+      cursor: pointer;
+      display: none;
+    }
+
+    /* Quick Chips */
+    .chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+    .chip {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 8px 14px;
+      border-radius: 999px;
+      font-size: var(--fs-small);
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .chip.active {
+      background: var(--accent);
+      color: #0b1120;
+      border-color: var(--accent);
+    }
+
+    /* Cards */
+    .count-bar {
+      color: var(--text-muted);
+      font-size: var(--fs-small);
+      margin-bottom: 12px;
+      display: flex;
+      justify-content: space-between;
+    }
+    .card-list {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+    }
+    .card-head {
+      padding: 18px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .card-top-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .code-badge {
+      font-size: var(--fs-code);
+      font-weight: 900;
+      color: var(--accent);
+      letter-spacing: 0.5px;
+    }
+    .sev-tag {
+      padding: 4px 10px;
+      border-radius: 8px;
+      font-size: 14px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .sev-critical {
+      background: var(--danger-bg);
+      color: var(--danger);
+      border: 1px solid var(--danger-border);
+    }
+    .sev-warning {
+      background: var(--warn-bg);
+      color: var(--warn);
+      border: 1px solid var(--warn-border);
+    }
+    .card-title {
+      font-size: var(--fs-title);
+      font-weight: 800;
+      line-height: 1.35;
+    }
+    .card-meta {
+      font-size: var(--fs-small);
+      color: var(--text-muted);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    /* Card Body (4 Sections) */
+    .card-body {
+      padding: 0 18px 20px;
+      border-top: 1px solid var(--border);
+      display: none;
+    }
+    .card.open .card-body { display: block; }
+
+    .sec {
+      margin-top: 18px;
+    }
+    .sec-label {
+      font-size: var(--fs-small);
+      font-weight: 800;
+      color: var(--accent);
+      margin-bottom: 8px;
+      letter-spacing: 0.5px;
+    }
+    .reason-text {
+      margin: 0;
+      color: var(--text);
+    }
+
+    .img-box {
+      margin-top: 14px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px;
+      text-align: center;
+    }
+    .img-box img {
+      max-width: 100%;
+      border-radius: 8px;
+      display: block;
+      margin: 0 auto;
+    }
+    .img-caption {
+      margin-top: 8px;
+      font-size: var(--fs-small);
+      color: var(--text-muted);
+    }
+
+    .steps {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .steps li {
+      display: flex;
+      gap: 12px;
+      align-items: flex-start;
+      background: var(--surface-2);
+      padding: 12px 14px;
+      border-radius: 12px;
+    }
+    .step-num {
+      flex-shrink: 0;
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      background: var(--accent);
+      color: #0b1120;
+      font-weight: 900;
+      font-size: 17px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-top: 2px;
+    }
+
+    .redline-box {
+      background: var(--danger-bg);
+      border: 1.5px solid var(--danger-border);
+      border-radius: 12px;
+      padding: 14px;
+      color: var(--text);
+    }
+    .redline-box .sec-label {
+      color: var(--danger);
+      margin-bottom: 6px;
+    }
+
+    .handoff-details {
+      margin-top: 16px;
+      background: var(--surface-2);
+      border-radius: 12px;
+      padding: 12px 14px;
+      font-size: var(--fs-small);
+      color: var(--text-muted);
+    }
+    .handoff-details summary {
+      cursor: pointer;
+      font-weight: 700;
+      color: var(--text);
+    }
+    .handoff-details p {
+      margin: 8px 0 0;
+      color: var(--text);
+    }
+
+    .coming-soon {
+      background: var(--surface);
+      border: 1px dashed var(--border);
+      border-radius: var(--radius);
+      padding: 40px 20px;
+      text-align: center;
+      color: var(--text-muted);
+    }
+    .coming-soon h2 {
+      color: var(--text);
+      margin: 0 0 10px;
+    }
+
+    .footer {
+      margin-top: 32px;
+      text-align: center;
+      font-size: 14px;
+      color: var(--text-muted);
+      line-height: 1.6;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- 访问口令门禁 -->
+  <div id="gate">
+    <div class="gate-card">
+      <div class="gate-badge">内部工具 · 临床跟台专用</div>
+      <h1>现场报错速查</h1>
+      <p>请输入部门访问口令（首次验证后本机自动记住）</p>
+      <input id="gateInput" class="gate-input" type="text" placeholder="输入口令" autocomplete="off" />
+      <button id="gateBtn" class="gate-btn">进入速查</button>
+      <div id="gateErr" class="gate-err"></div>
+    </div>
+  </div>
+
+  <!-- 主应用 -->
+  <div id="app">
+    <header class="topbar">
+      <div class="brand">CAS <span>报错速查</span></div>
+      <div class="controls">
+        <button id="fontBtn" class="ctrl-btn" title="切换大号/超大号字">A+</button>
+        <button id="themeBtn" class="ctrl-btn" title="切换深色/浅色模式">☀️</button>
+      </div>
+    </header>
+
+    <nav class="tabs">
+      <button class="tab active" data-device="cryo">冷冻 Cryo</button>
+      <button class="tab" data-device="affera">Affera</button>
+      <button class="tab" data-device="nitron">Nitron</button>
+    </nav>
+
+    <div id="cryoView">
+      <div class="search-wrap">
+        <div class="search-box">
+          <input id="searchInput" class="search-input" type="search" placeholder="输代码(50012) 或 关键词(堵塞/漏气/负压)..." />
+          <button id="clearBtn" class="clear-btn" aria-label="清空">✕</button>
+        </div>
+      </div>
+
+      <div id="quickChips" class="chips"></div>
+      <div class="count-bar">
+        <span id="countText">加载中...</span>
+        <span id="updateText"></span>
+      </div>
+      <div id="cardList" class="card-list"></div>
+    </div>
+
+    <div id="comingView" class="coming-soon" style="display:none;">
+      <h2 id="comingTitle">即将上线</h2>
+      <p>当前第一期已上线 <strong>CryoConsole（冷冻）</strong> 高频报错。<br/>本产品线报错库将按计划陆续扩充，敬请期待。</p>
+    </div>
+
+    <footer class="footer">
+      仅供内部临床跟台快速参考，具体操作以官方手册及现场临床判断为准。<br/>
+      支持添加到手机主屏幕 · 导管室断网可用
+    </footer>
+  </div>
+
+  <script>
+    // 1. 口令门禁 (CAS)
+    const PASSCODE = 'CAS';
+    const AUTH_KEY = 'cas_error_guide_auth_v1';
+    const gate = document.getElementById('gate');
+    const app = document.getElementById('app');
+    const gateInput = document.getElementById('gateInput');
+    const gateBtn = document.getElementById('gateBtn');
+    const gateErr = document.getElementById('gateErr');
+
+    function unlock() {
+      gate.style.display = 'none';
+      app.style.display = 'block';
+    }
+
+    if (localStorage.getItem(AUTH_KEY) === 'ok') {
+      unlock();
+    }
+
+    function tryLogin() {
+      const val = (gateInput.value || '').trim().toUpperCase();
+      if (val === PASSCODE) {
+        localStorage.setItem(AUTH_KEY, 'ok');
+        unlock();
+      } else {
+        gateErr.textContent = '口令不正确，请重试';
+        gateInput.focus();
+      }
+    }
+
+    gateBtn.addEventListener('click', tryLogin);
+    gateInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') tryLogin();
+    });
+
+    // 2. 深色模式 & 大号字控制（默认深色 + 大号字）
+    const html = document.documentElement;
+    const themeBtn = document.getElementById('themeBtn');
+    const fontBtn = document.getElementById('fontBtn');
+
+    function applyPrefs() {
+      const theme = localStorage.getItem('cas_theme') || 'dark';
+      const font = localStorage.getItem('cas_font') || 'large';
+      html.setAttribute('data-theme', theme);
+      html.setAttribute('data-font', font);
+      themeBtn.textContent = theme === 'dark' ? '☀️' : '🌙';
+      fontBtn.textContent = font === 'xlarge' ? 'A++' : 'A+';
+      fontBtn.classList.toggle('active', font === 'xlarge');
+    }
+    applyPrefs();
+
+    themeBtn.addEventListener('click', () => {
+      const next = html.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+      localStorage.setItem('cas_theme', next);
+      applyPrefs();
+    });
+
+    fontBtn.addEventListener('click', () => {
+      const next = html.getAttribute('data-font') === 'large' ? 'xlarge' : 'large';
+      localStorage.setItem('cas_font', next);
+      applyPrefs();
+    });
+
+    // 3. 产品线切换
+    const tabs = document.querySelectorAll('.tab');
+    const cryoView = document.getElementById('cryoView');
+    const comingView = document.getElementById('comingView');
+    const comingTitle = document.getElementById('comingTitle');
+
+    tabs.forEach((tab) => {
+      tab.addEventListener('click', () => {
+        tabs.forEach((t) => t.classList.remove('active'));
+        tab.classList.add('active');
+        const dev = tab.dataset.device;
+        if (dev === 'cryo') {
+          cryoView.style.display = 'block';
+          comingView.style.display = 'none';
+        } else {
+          cryoView.style.display = 'none';
+          comingView.style.display = 'block';
+          comingTitle.textContent = dev === 'affera' ? 'Affera 报错库 · 即将上线' : 'Nitron 报错库 · 即将上线';
+        }
+      });
+    });
+
+    // 4. 数据加载（优先读独立 data/cryo.json，file:// 本地双击时自动兜底）
+    let allItems = [];
+    const searchInput = document.getElementById('searchInput');
+    const clearBtn = document.getElementById('clearBtn');
+    const quickChips = document.getElementById('quickChips');
+    const cardList = document.getElementById('cardList');
+    const countText = document.getElementById('countText');
+    const updateText = document.getElementById('updateText');
+
+    function renderChips() {
+      const hotCodes = ['50012', '50022', '50032', '50005', 'Baseline Flow', '22406', '50011', '50014', '50003', '12211'];
+      quickChips.innerHTML = hotCodes.map((c) =>
+        `<button class="chip" data-code="${c}">${c}</button>`
+      ).join('');
+      quickChips.querySelectorAll('.chip').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          searchInput.value = btn.dataset.code;
+          clearBtn.style.display = 'block';
+          renderList(btn.dataset.code, true);
+        });
+      });
+    }
+
+    function renderList(query = '', autoOpenFirst = false) {
+      const q = query.trim().toLowerCase();
+      const filtered = !q ? allItems : allItems.filter((item) => {
+        const hay = [
+          item.code,
+          item.title,
+          item.category,
+          item.reason,
+          ...(item.keywords || []),
+          ...(item.steps || [])
+        ].join(' ').toLowerCase();
+        return hay.includes(q);
+      });
+
+      countText.textContent = q ? `匹配到 ${filtered.length} 条报错` : `共 ${filtered.length} 条高频冷冻报错（点击展开）`;
+
+      if (!filtered.length) {
+        cardList.innerHTML = `<div class="coming-soon"><h2>未找到匹配报错</h2><p>试试输入纯数字代码（如 50012）或中文关键词（如 堵塞、漏气、负压）</p></div>`;
+        return;
+      }
+
+      cardList.innerHTML = filtered.map((item, idx) => {
+        const isOpen = (autoOpenFirst && idx === 0) || filtered.length === 1;
+        const sevClass = item.severity === 'critical' ? 'sev-critical' : 'sev-warning';
+        const stepsHtml = item.steps.map((s, i) =>
+          `<li><span class="step-num">${i + 1}</span><span>${s}</span></li>`
+        ).join('');
+
+        const imgHtml = item.image ? `
+              <div class="img-box">
+                <img src="${item.image}" alt="${item.code}" loading="lazy" />
+                ${item.imageCaption ? `<div class="img-caption">${item.imageCaption}</div>` : ''}
+              </div>` : '';
+
+        return `
+          <article class="card ${isOpen ? 'open' : ''}">
+            <div class="card-head">
+              <div class="card-top-row">
+                <span class="code-badge">${item.code}</span>
+                <span class="sev-tag ${sevClass}">${item.severityLabel}</span>
+              </div>
+              <div class="card-title">${item.title}</div>
+              <div class="card-meta">
+                <span>分类：${item.category}</span>
+                <span class="toggle-hint">${isOpen ? '点击收起 ▲' : '点击查看步骤 ▼'}</span>
+              </div>
+            </div>
+            <div class="card-body">
+              <div class="sec">
+                <div class="sec-label">📌 一句话原因</div>
+                <p class="reason-text">${item.reason}</p>
+                ${imgHtml}
+              </div>
+              <div class="sec">
+                <div class="sec-label">🛠️ 现场处理步骤</div>
+                <ol class="steps">${stepsHtml}</ol>
+              </div>
+              <div class="sec redline-box">
+                <div class="sec-label">⚠️ 红线与升级判断</div>
+                <div>${item.redline}</div>
+              </div>
+              <details class="handoff-details">
+                <summary>📞 现场搞不定要报修？点开看留痕提示</summary>
+                <p>${item.handoff}</p>
+              </details>
+            </div>
+          </article>
+        `;
+      }).join('');
+
+      cardList.querySelectorAll('.card-head').forEach((head) => {
+        head.addEventListener('click', () => {
+          const card = head.parentElement;
+          const willOpen = !card.classList.contains('open');
+          card.classList.toggle('open', willOpen);
+          head.querySelector('.toggle-hint').textContent = willOpen ? '点击收起 ▲' : '点击查看步骤 ▼';
+        });
+      });
+    }
+
+    searchInput.addEventListener('input', () => {
+      const val = searchInput.value;
+      clearBtn.style.display = val ? 'block' : 'none';
+      renderList(val, true);
+    });
+
+    clearBtn.addEventListener('click', () => {
+      searchInput.value = '';
+      clearBtn.style.display = 'none';
+      renderList('', false);
+      searchInput.focus();
+    });
+
+    async function loadData() {
+      try {
+        const res = await fetch('./data/cryo.json');
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const data = await res.json();
+        allItems = data.items || [];
+        updateText.textContent = `更新于 ${data.updatedAt || ''}`;
+      } catch (err) {
+        // 本地 file:// 双击时的优雅提示
+        countText.textContent = '本地直接打开模式：请通过本地预览服务或部署后的网页访问以加载 cryo.json';
+      }
+      renderChips();
+      renderList('', false);
+    }
+
+    loadData();
+
+    // 5. 注册 PWA Service Worker（离线缓存）
+    if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+      navigator.serviceWorker.register('./sw.js').catch(() => {});
+    }
+  </script>
+</body>
+</html>

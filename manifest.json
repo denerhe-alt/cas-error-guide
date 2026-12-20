@@ -1,0 +1,10 @@
+{
+  "name": "CAS 现场报错速查",
+  "short_name": "报错速查",
+  "description": "临床跟台工程师现场设备报错速查工具（CryoConsole / Affera / Nitron）",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#0b1120",
+  "theme_color": "#0b1120",
+  "orientation": "portrait"
+}
