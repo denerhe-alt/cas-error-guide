@@ -1,4 +1,4 @@
-const CACHE_NAME = 'cas-error-guide-v23';
+const CACHE_NAME = 'cas-error-guide-v24';
 const ASSETS = [
   './',
   './index.html',

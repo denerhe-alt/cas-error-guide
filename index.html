@@ -701,9 +701,9 @@
   </div>
 
   <script>
-    // 1. 口令门禁 (CAS)
-    const PASSCODE = 'CAS';
-    const AUTH_KEY = 'cas_error_guide_auth_v1';
+    // 1. 口令门禁 (CAS1221)
+    const PASSCODE = 'CAS1221';
+    const AUTH_KEY = 'cas_error_guide_auth_v2';
     const gate = document.getElementById('gate');
     const app = document.getElementById('app');
     const gateInput = document.getElementById('gateInput');
@@ -720,7 +720,7 @@
     }
 
     function tryLogin() {
-      const val = (gateInput.value || '').trim().toUpperCase();
+      const val = (gateInput.value || '').replace(/\s+/g, '').toUpperCase();
       if (val === PASSCODE) {
         localStorage.setItem(AUTH_KEY, 'ok');
         unlock();
