@@ -594,18 +594,8 @@
     <div class="gate-card">
       <div class="gate-badge">内部工具 · 临床跟台专用</div>
       <h1>现场报错速查</h1>
-      <p>请输入部门访问口令并选择所在大区（首次验证后本机自动记住）</p>
+      <p>请输入部门访问口令（首次验证后本机自动记住）</p>
       <input id="gateInput" class="gate-input" type="text" placeholder="输入口令" autocomplete="off" />
-      <select id="gateRegion" class="gate-select" aria-label="选择所在大区">
-        <option value="">请选择所在大区...</option>
-        <option value="华东">华东</option>
-        <option value="华北">华北</option>
-        <option value="华南">华南</option>
-        <option value="华西">华西</option>
-        <option value="华中">华中</option>
-        <option value="东北">东北</option>
-        <option value="总部/其他">总部/其他</option>
-      </select>
       <button id="gateBtn" class="gate-btn">进入速查</button>
       <div id="gateErr" class="gate-err"></div>
     </div>
@@ -616,7 +606,6 @@
     <header class="topbar">
       <div class="brand">CAS <span>报错速查</span></div>
       <div class="controls">
-        <button id="regionBtn" class="ctrl-btn" title="点击切换所在大区">📍 地区</button>
         <button id="fontBtn" class="ctrl-btn" title="切换大号/超大号字">A+</button>
         <button id="themeBtn" class="ctrl-btn" title="切换深色/浅色模式">☀️</button>
       </div>
@@ -890,37 +879,54 @@
   </div>
 
   <script>
-    // 1. 口令门禁 (CAS1221) + 地区记忆 + 飞书群机器人统计上报（仅冷冻）
+    // 1. 口令门禁 (CAS1221) + 静默匿名统计（IP 归属地 + 匿名设备码，仅冷冻）
     const PASSCODE = 'CAS1221';
     const AUTH_KEY = 'cas_error_guide_auth_v2';
-    const REGION_KEY = 'cas_error_guide_region_v1';
-    const REGIONS = ['华东', '华北', '华南', '华西', '华中', '东北', '总部/其他'];
-    // 填入飞书群「自定义机器人」Webhook 链接后即自动开启统计上报（断网静默跳过）
+    const ANON_KEY = 'cas_error_guide_anon_id_v1';
+    // 飞书群「自定义机器人」Webhook 链接（断网静默跳过，不影响离线使用）
     const STATS_WEBHOOK_URL = 'https://open.feishu.cn/open-apis/bot/v2/hook/d2a6c54b-e14c-4e7d-913e-c6bf4215899a';
 
     const gate = document.getElementById('gate');
     const app = document.getElementById('app');
     const gateInput = document.getElementById('gateInput');
-    const gateRegion = document.getElementById('gateRegion');
     const gateBtn = document.getElementById('gateBtn');
     const gateErr = document.getElementById('gateErr');
-    const regionBtn = document.getElementById('regionBtn');
 
-    function getRegion() {
-      return localStorage.getItem(REGION_KEY) || '未选区';
+    function getAnonId() {
+      let id = localStorage.getItem(ANON_KEY);
+      if (!id) {
+        id = '#' + Math.floor(0x1000 + Math.random() * 0xf000).toString(16).toUpperCase();
+        localStorage.setItem(ANON_KEY, id);
+      }
+      return id;
     }
 
-    function updateRegionBtn() {
-      regionBtn.textContent = `📍 ${getRegion()}`;
+    let cachedGeo = '';
+    async function fetchGeoSilent() {
+      if (cachedGeo) return cachedGeo;
+      try {
+        const res = await fetch('https://api.ip.sb/geoip', { cache: 'no-store' });
+        if (res.ok) {
+          const d = await res.json();
+          const parts = [d.region, d.city].filter(Boolean);
+          cachedGeo = parts.length ? parts.join('·') : (d.country || '未知地区');
+          return cachedGeo;
+        }
+      } catch (e) {}
+      cachedGeo = '离线/未知';
+      return cachedGeo;
     }
+    // 启动时后台静默获取一次 IP 归属地，不阻塞界面
+    fetchGeoSilent();
 
-    function reportUsage(device, code, action) {
+    async function reportUsage(device, code, action) {
+      if (!STATS_WEBHOOK_URL) return;
       const now = new Date();
       const ts = now.toLocaleString('zh-CN', { hour12: false }).replace(/\//g, '-');
-      const region = getRegion();
-      const line = `[${ts}] [${region}] [${device}] [${action}] ${code}`;
+      const geo = cachedGeo || await fetchGeoSilent();
+      const anonId = getAnonId();
+      const line = `[${ts}] [${geo}] [${anonId}] [${device}] [${action}] ${code}`;
       console.log('[CAS-STATS]', line);
-      if (!STATS_WEBHOOK_URL) return;
       try {
         fetch(STATS_WEBHOOK_URL, {
           method: 'POST',
@@ -936,37 +942,21 @@
     function unlock() {
       gate.style.display = 'none';
       app.style.display = 'block';
-      updateRegionBtn();
     }
 
     if (localStorage.getItem(AUTH_KEY) === 'ok') {
       unlock();
     }
 
-    regionBtn.addEventListener('click', () => {
-      const cur = getRegion();
-      const idx = REGIONS.indexOf(cur);
-      const next = REGIONS[(idx + 1) % REGIONS.length];
-      localStorage.setItem(REGION_KEY, next);
-      updateRegionBtn();
-    });
-
     function tryLogin() {
       const val = (gateInput.value || '').replace(/\s+/g, '').toUpperCase();
-      const reg = gateRegion.value;
-      if (val !== PASSCODE) {
+      if (val === PASSCODE) {
+        localStorage.setItem(AUTH_KEY, 'ok');
+        unlock();
+      } else {
         gateErr.textContent = '口令不正确，请重试';
         gateInput.focus();
-        return;
       }
-      if (!reg) {
-        gateErr.textContent = '请先选择所在大区';
-        gateRegion.focus();
-        return;
-      }
-      localStorage.setItem(AUTH_KEY, 'ok');
-      localStorage.setItem(REGION_KEY, reg);
-      unlock();
     }
 
     gateBtn.addEventListener('click', tryLogin);
