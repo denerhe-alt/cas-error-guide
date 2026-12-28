@@ -123,6 +123,18 @@
       margin-bottom: 14px;
     }
     .gate-input:focus { border-color: var(--accent); }
+    .gate-select {
+      width: 100%;
+      padding: 14px 16px;
+      font-size: 18px;
+      border-radius: 14px;
+      border: 2px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      outline: none;
+      margin-bottom: 14px;
+    }
+    .gate-select:focus { border-color: var(--accent); }
     .gate-btn {
       width: 100%;
       padding: 16px;
@@ -504,6 +516,55 @@
       color: var(--text);
     }
 
+    .notice-banner {
+      background: var(--warn-bg);
+      border: 1px solid var(--warn-border);
+      color: var(--text);
+      border-radius: 12px;
+      padding: 10px 14px;
+      font-size: var(--fs-small);
+      margin-bottom: 12px;
+      line-height: 1.5;
+    }
+    .notice-banner strong { color: var(--warn); }
+    .seq-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    @media (max-width: 520px) {
+      .seq-grid { grid-template-columns: 1fr; }
+    }
+    .seq-box {
+      background: var(--surface-2);
+      border-radius: 12px;
+      padding: 12px 14px;
+    }
+    .seq-box h4 {
+      margin: 0 0 8px;
+      font-size: var(--fs-small);
+      color: var(--accent);
+    }
+    .seq-box ol {
+      margin: 0;
+      padding-left: 20px;
+    }
+    .kv-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: var(--fs-small);
+    }
+    .kv-table th, .kv-table td {
+      text-align: left;
+      padding: 10px 8px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+    .kv-table th {
+      color: var(--accent);
+      font-weight: 800;
+    }
+
     .coming-soon {
       background: var(--surface);
       border: 1px dashed var(--border);
@@ -533,8 +594,18 @@
     <div class="gate-card">
       <div class="gate-badge">内部工具 · 临床跟台专用</div>
       <h1>现场报错速查</h1>
-      <p>请输入部门访问口令（首次验证后本机自动记住）</p>
+      <p>请输入部门访问口令并选择所在大区（首次验证后本机自动记住）</p>
       <input id="gateInput" class="gate-input" type="text" placeholder="输入口令" autocomplete="off" />
+      <select id="gateRegion" class="gate-select" aria-label="选择所在大区">
+        <option value="">请选择所在大区...</option>
+        <option value="华东">华东</option>
+        <option value="华北">华北</option>
+        <option value="华南">华南</option>
+        <option value="华西">华西</option>
+        <option value="华中">华中</option>
+        <option value="东北">东北</option>
+        <option value="总部/其他">总部/其他</option>
+      </select>
       <button id="gateBtn" class="gate-btn">进入速查</button>
       <div id="gateErr" class="gate-err"></div>
     </div>
@@ -545,6 +616,7 @@
     <header class="topbar">
       <div class="brand">CAS <span>报错速查</span></div>
       <div class="controls">
+        <button id="regionBtn" class="ctrl-btn" title="点击切换所在大区">📍 地区</button>
         <button id="fontBtn" class="ctrl-btn" title="切换大号/超大号字">A+</button>
         <button id="themeBtn" class="ctrl-btn" title="切换深色/浅色模式">☀️</button>
       </div>
@@ -689,6 +761,123 @@
       </div>
     </div>
 
+    <div id="afferaView" style="display:none;">
+      <div class="notice-banner">
+        <strong>⚠️ 非临床服务参考（D01414971 Rev N §7，2027-01-08 生效）</strong><br/>
+        本模块面向硬件/软件/通信系统级排障，<strong>严禁在连接患者或临床手术进行中使用</strong>。
+      </div>
+
+      <div class="sub-tabs" id="afferaSubTabs">
+        <button class="sub-tab active" data-asub="a-errors">📋 报错与排障</button>
+        <button class="sub-tab" data-asub="a-comm">🔌 开关机与通信</button>
+        <button class="sub-tab" data-asub="a-diag">🛠️ 高级诊断与红线</button>
+      </div>
+
+      <div id="afferaErrorsPanel">
+        <div class="search-wrap">
+          <div class="search-box">
+            <input id="afferaSearchInput" class="search-input" type="search" placeholder="输代码(91/48/1206/Hi) 或 关键词(CIU/磁干扰/泵/网线)..." />
+            <button id="afferaClearBtn" class="clear-btn" aria-label="清空">✕</button>
+          </div>
+        </div>
+
+        <div id="afferaQuickChips" class="chips"></div>
+        <div class="count-bar">
+          <span id="afferaCountText">加载中...</span>
+          <span id="afferaUpdateText"></span>
+        </div>
+        <div id="afferaCardList" class="card-list"></div>
+      </div>
+
+      <div id="afferaCommPanel" style="display:none;">
+        <div class="put-card">
+          <h3>🧭 核心排查哲学：RID 三步法</h3>
+          <ol class="steps">
+            <li><span class="step-num">R</span><span><strong>Read the error（读报错）</strong>：完整阅读告警并展开详情、记下错误码、看系统建议动作，先点一次 <strong>Reset Warnings</strong>（很多通信告警是瞬态的）。</span></li>
+            <li><span class="step-num">I</span><span><strong>Investigate（顺链定位）</strong>：把系统看作一条<strong>通信链</strong>，以 <strong>HexaGen (RFG)</strong> 作为通信枢纽（Home base）隔离故障——追问：哪个子系统报的错？哪些组件还正常？通信断在哪一环？</span></li>
+            <li><span class="step-num">D</span><span><strong>Determine first actions（由浅入深）</strong>：严格按 <strong>查连接 → 重插线缆 → 重启受影响组件 → 换线缆 → 最后才换硬件</strong> 推进，穷尽通信与线缆排查前不换硬件。</span></li>
+          </ol>
+        </div>
+
+        <div class="put-card">
+          <h3>⚡ 标准开关机时序与等待时间</h3>
+          <div class="seq-grid">
+            <div class="seq-box">
+              <h4>✅ 推荐开机顺序</h4>
+              <ol>
+                <li>Workstation（工作站）</li>
+                <li>Remote Control（遥控端）</li>
+                <li>CIU</li>
+                <li>PFG</li>
+                <li>RFG</li>
+                <li>Pump（灌注泵）</li>
+              </ol>
+            </div>
+            <div class="seq-box">
+              <h4>⛔ 推荐关机顺序</h4>
+              <ol>
+                <li>Workstation（工作站）</li>
+                <li>Pump（灌注泵）</li>
+                <li>RFG</li>
+                <li>PFG</li>
+                <li>CIU</li>
+                <li>Remote Control（遥控端）</li>
+              </ol>
+            </div>
+          </div>
+          <div class="sec redline-box" style="margin-top:14px;">
+            <div class="sec-label">⏱️ 重启等待时间与禁忌</div>
+            <div>• 严禁在设备运行中直接拔电源。<br/>• 普通组件断电后等待 <strong>10–30 秒</strong>再上电。<br/>• 涉及逻辑通信的 <strong>CIU</strong> 断电重启前需等待约 <strong>2 分钟</strong>。</div>
+          </div>
+        </div>
+
+        <div class="put-card">
+          <h3>🩺 初始系统健康检查 & IP 速查</h3>
+          <table class="kv-table">
+            <thead>
+              <tr><th>组件</th><th>正常健康指标 / 默认 IP</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><strong>Workstation</strong></td><td>无通信报错；顶栏可见 <code>Select a Preset</code>；有实时 EGM。<br/>IP：<code>10.0.0.30</code></td></tr>
+              <tr><td><strong>CIU</strong></td><td>前面板 LED 全亮；内部绿色 LED 亮；后部散热风扇运转。<br/>IP：<code>10.0.0.20</code></td></tr>
+              <tr><td><strong>RFG &amp; Remote</strong></td><td>两者均显示当前工作状态；RFG 切换预设可同步到工作站。<br/>RFG：<code>10.0.0.10</code> ｜ Remote：<code>10.0.0.11</code></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div id="afferaDiagPanel" style="display:none;">
+        <div class="put-card">
+          <h3>🔬 CIU 离线五步高级诊断（常规重插无效时）</h3>
+          <ol class="steps">
+            <li><span class="step-num">1</span><span><strong>Preset 同步测试</strong>：在 RFG 上切换 RF/PF 预设，看工作站软件是否同步变化。可见变化＝RFG 通信正常；无变化＝查 RFG/工作站通信。</span></li>
+            <li><span class="step-num">2</span><span><strong>网口测试</strong>：重插 RFG 后部网线（必要时换备用口）；注意 <strong>P2 设备仅 CIU 左侧标有 Workstation 的网口有效</strong>；确认 RJ45 链路/活动灯亮。</span></li>
+            <li><span class="step-num">3</span><span><strong>Remote 旁路直连测试</strong>：排除 Remote 或光纤问题——<strong>Cart 1.0</strong>：网线直接从 RFG 连到工作站；<strong>Cart 2.0</strong>：网线直接从隔离器（Galvanic Isolator）连到工作站。</span></li>
+            <li><span class="step-num">4</span><span><strong>直连 Ping 测试</strong>：服务笔记本直连 CIU 执行 <code>ping 10.0.0.20</code>。若不通但 Ping RFG/Remote/工作站均通 → 说明本机网口正常、<strong>CIU 网络故障需更换</strong>；若 Ping 通 → 问题在网络其他段或非网络原因。</span></li>
+            <li><span class="step-num">5</span><span><strong>时间同步恢复</strong>：关闭机柜和 Remote（工作站保持开机）→ Administrator 登录 → 打开 Maintenance → 设定本地时间 → 退出登录 → 重启工作站 → 出现登录界面后重启 Remote → 按 <code>CIU → PFG → RFG → Pump</code> 顺序开机。</span></li>
+          </ol>
+        </div>
+
+        <div class="put-card">
+          <h3>🚨 何时必须上报技术支持（When to escalate）</h3>
+          <div class="redline-box">
+            <div class="sec-label">出现以下任一情况立即联系 Technical Support</div>
+            <ul style="margin:6px 0 0; padding-left:20px; line-height:1.7;">
+              <li>更换线缆后 CIU 仍离线</li>
+              <li>切换以太网口后 CIU 仍离线</li>
+              <li>执行时间同步恢复后 CIU 仍离线</li>
+              <li>NVIDIA 显卡驱动反复初始化失败</li>
+              <li>重插并更换线缆后通信故障依然持续</li>
+              <li>重启后 Generator / PFG 内部故障依然持续</li>
+              <li>出现低磁盘空间告警（如 Error 2200 / 2600）</li>
+              <li>判断可能需要更换硬件</li>
+              <li>使用 Xorg 工具后工作站仍卡在 Medtronic 界面</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+
     <div id="comingView" class="coming-soon" style="display:none;">
       <h2 id="comingTitle">即将上线</h2>
       <p>当前第一期已上线 <strong>CryoConsole（冷冻）</strong> 高频报错。<br/>本产品线报错库将按计划陆续扩充，敬请期待。</p>
@@ -701,33 +890,83 @@
   </div>
 
   <script>
-    // 1. 口令门禁 (CAS1221)
+    // 1. 口令门禁 (CAS1221) + 地区记忆 + 飞书群机器人统计上报（仅冷冻）
     const PASSCODE = 'CAS1221';
     const AUTH_KEY = 'cas_error_guide_auth_v2';
+    const REGION_KEY = 'cas_error_guide_region_v1';
+    const REGIONS = ['华东', '华北', '华南', '华西', '华中', '东北', '总部/其他'];
+    // 填入飞书群「自定义机器人」Webhook 链接后即自动开启统计上报（断网静默跳过）
+    const STATS_WEBHOOK_URL = 'https://open.feishu.cn/open-apis/bot/v2/hook/d2a6c54b-e14c-4e7d-913e-c6bf4215899a';
+
     const gate = document.getElementById('gate');
     const app = document.getElementById('app');
     const gateInput = document.getElementById('gateInput');
+    const gateRegion = document.getElementById('gateRegion');
     const gateBtn = document.getElementById('gateBtn');
     const gateErr = document.getElementById('gateErr');
+    const regionBtn = document.getElementById('regionBtn');
+
+    function getRegion() {
+      return localStorage.getItem(REGION_KEY) || '未选区';
+    }
+
+    function updateRegionBtn() {
+      regionBtn.textContent = `📍 ${getRegion()}`;
+    }
+
+    function reportUsage(device, code, action) {
+      const now = new Date();
+      const ts = now.toLocaleString('zh-CN', { hour12: false }).replace(/\//g, '-');
+      const region = getRegion();
+      const line = `[${ts}] [${region}] [${device}] [${action}] ${code}`;
+      console.log('[CAS-STATS]', line);
+      if (!STATS_WEBHOOK_URL) return;
+      try {
+        fetch(STATS_WEBHOOK_URL, {
+          method: 'POST',
+          mode: 'no-cors',
+          body: JSON.stringify({
+            msg_type: 'text',
+            content: { text: line }
+          })
+        }).catch(() => {});
+      } catch (e) {}
+    }
 
     function unlock() {
       gate.style.display = 'none';
       app.style.display = 'block';
+      updateRegionBtn();
     }
 
     if (localStorage.getItem(AUTH_KEY) === 'ok') {
       unlock();
     }
 
+    regionBtn.addEventListener('click', () => {
+      const cur = getRegion();
+      const idx = REGIONS.indexOf(cur);
+      const next = REGIONS[(idx + 1) % REGIONS.length];
+      localStorage.setItem(REGION_KEY, next);
+      updateRegionBtn();
+    });
+
     function tryLogin() {
       const val = (gateInput.value || '').replace(/\s+/g, '').toUpperCase();
-      if (val === PASSCODE) {
-        localStorage.setItem(AUTH_KEY, 'ok');
-        unlock();
-      } else {
+      const reg = gateRegion.value;
+      if (val !== PASSCODE) {
         gateErr.textContent = '口令不正确，请重试';
         gateInput.focus();
+        return;
       }
+      if (!reg) {
+        gateErr.textContent = '请先选择所在大区';
+        gateRegion.focus();
+        return;
+      }
+      localStorage.setItem(AUTH_KEY, 'ok');
+      localStorage.setItem(REGION_KEY, reg);
+      unlock();
     }
 
     gateBtn.addEventListener('click', tryLogin);
@@ -766,6 +1005,7 @@
     // 3. 产品线切换
     const tabs = document.querySelectorAll('.tab');
     const cryoView = document.getElementById('cryoView');
+    const afferaView = document.getElementById('afferaView');
     const comingView = document.getElementById('comingView');
     const comingTitle = document.getElementById('comingTitle');
 
@@ -774,19 +1014,17 @@
         tabs.forEach((t) => t.classList.remove('active'));
         tab.classList.add('active');
         const dev = tab.dataset.device;
-        if (dev === 'cryo') {
-          cryoView.style.display = 'block';
-          comingView.style.display = 'none';
-        } else {
-          cryoView.style.display = 'none';
-          comingView.style.display = 'block';
-          comingTitle.textContent = dev === 'affera' ? 'Affera 报错库 · 即将上线' : 'Nitron 报错库 · 即将上线';
+        cryoView.style.display = dev === 'cryo' ? 'block' : 'none';
+        afferaView.style.display = dev === 'affera' ? 'block' : 'none';
+        comingView.style.display = dev === 'nitron' ? 'block' : 'none';
+        if (dev === 'nitron') {
+          comingTitle.textContent = 'Nitron 报错库 · 即将上线';
         }
       });
     });
 
     // 3.5 冷冻子功能切换（报错速查 vs Power Up Test vs 拷 Bin）
-    const subTabs = document.querySelectorAll('.sub-tab');
+    const subTabs = document.querySelectorAll('#cryoView .sub-tab');
     const errorsPanel = document.getElementById('errorsPanel');
     const powerupPanel = document.getElementById('powerupPanel');
     const binPanel = document.getElementById('binPanel');
@@ -798,6 +1036,22 @@
         errorsPanel.style.display = sub === 'errors' ? 'block' : 'none';
         powerupPanel.style.display = sub === 'powerup' ? 'block' : 'none';
         binPanel.style.display = sub === 'bin' ? 'block' : 'none';
+      });
+    });
+
+    // 3.6 Affera 子功能切换（报错与排障 vs 开关机与通信 vs 高级诊断与红线）
+    const afferaSubTabs = document.querySelectorAll('#afferaSubTabs .sub-tab');
+    const afferaErrorsPanel = document.getElementById('afferaErrorsPanel');
+    const afferaCommPanel = document.getElementById('afferaCommPanel');
+    const afferaDiagPanel = document.getElementById('afferaDiagPanel');
+    afferaSubTabs.forEach((st) => {
+      st.addEventListener('click', () => {
+        afferaSubTabs.forEach((x) => x.classList.remove('active'));
+        st.classList.add('active');
+        const sub = st.dataset.asub;
+        afferaErrorsPanel.style.display = sub === 'a-errors' ? 'block' : 'none';
+        afferaCommPanel.style.display = sub === 'a-comm' ? 'block' : 'none';
+        afferaDiagPanel.style.display = sub === 'a-diag' ? 'block' : 'none';
       });
     });
 
@@ -820,6 +1074,7 @@
           searchInput.value = btn.dataset.code;
           clearBtn.style.display = 'block';
           renderList(btn.dataset.code, true);
+          reportUsage('CryoConsole', btn.dataset.code, '快捷点击');
         });
       });
     }
@@ -904,6 +1159,10 @@
           const willOpen = !card.classList.contains('open');
           card.classList.toggle('open', willOpen);
           head.querySelector('.toggle-hint').textContent = willOpen ? '点击收起 ▲' : '点击查看步骤 ▼';
+          if (willOpen) {
+            const code = head.querySelector('.code-badge')?.textContent?.trim() || '';
+            if (code) reportUsage('CryoConsole', code, '展开卡片');
+          }
         });
       });
     }
@@ -937,6 +1196,142 @@
     }
 
     loadData();
+
+    // 4.5 Affera 数据加载与搜索渲染
+    let afferaItems = [];
+    const afferaSearchInput = document.getElementById('afferaSearchInput');
+    const afferaClearBtn = document.getElementById('afferaClearBtn');
+    const afferaQuickChips = document.getElementById('afferaQuickChips');
+    const afferaCardList = document.getElementById('afferaCardList');
+    const afferaCountText = document.getElementById('afferaCountText');
+    const afferaUpdateText = document.getElementById('afferaUpdateText');
+
+    function renderAfferaChips() {
+      const hotCodes = ['CIU Offline', 'Error 91', 'Hi', 'Error 48', '1206', '94', '52', '磁干扰', 'Cart 2.0', 'NVIDIA'];
+      afferaQuickChips.innerHTML = hotCodes.map((c) =>
+        `<button class="chip" data-code="${c}">${c}</button>`
+      ).join('');
+      afferaQuickChips.querySelectorAll('.chip').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          afferaSearchInput.value = btn.dataset.code;
+          afferaClearBtn.style.display = 'block';
+          renderAfferaList(btn.dataset.code, true);
+        });
+      });
+    }
+
+    function renderAfferaList(query = '', autoOpenFirst = false) {
+      const q = query.trim().toLowerCase();
+      const filtered = !q ? afferaItems : afferaItems.filter((item) => {
+        const hay = [
+          item.code,
+          item.title,
+          item.category,
+          item.reason,
+          ...(item.keywords || []),
+          ...(item.steps || [])
+        ].join(' ').toLowerCase();
+        return hay.includes(q);
+      });
+
+      afferaCountText.textContent = q ? `匹配到 ${filtered.length} 条 Affera 排障` : `共 ${filtered.length} 条 Affera 排障（点击展开）`;
+
+      if (!filtered.length) {
+        afferaCardList.innerHTML = `<div class="coming-soon"><h2>未找到匹配排障</h2><p>试试输入错误码（如 91、48、1206、Hi）或关键词（如 CIU、磁干扰、泵、网线）</p></div>`;
+        return;
+      }
+
+      afferaCardList.innerHTML = filtered.map((item, idx) => {
+        const isOpen = (autoOpenFirst && idx === 0) || filtered.length === 1;
+        const sevClass = item.severity === 'critical' ? 'sev-critical' : 'sev-warning';
+        const stepsHtml = item.steps.map((s, i) =>
+          `<li><span class="step-num">${i + 1}</span><span>${s}</span></li>`
+        ).join('');
+
+        const imgHtml = (item.image ? `
+              <div class="img-box">
+                <img src="${item.image}" alt="${item.code}" loading="lazy" />
+                ${item.imageCaption ? `<div class="img-caption">${item.imageCaption}</div>` : ''}
+              </div>` : '') + (item.extraImage ? `
+              <div class="img-box">
+                <img src="${item.extraImage}" alt="${item.code} 附图" loading="lazy" />
+                ${item.extraImageCaption ? `<div class="img-caption">${item.extraImageCaption}</div>` : ''}
+              </div>` : '');
+
+        return `
+          <article class="card ${isOpen ? 'open' : ''}">
+            <div class="card-head">
+              <div class="card-top-row">
+                <span class="code-badge">${item.code}</span>
+                <span class="sev-tag ${sevClass}">${item.severityLabel}</span>
+              </div>
+              <div class="card-title">${item.title}</div>
+              <div class="card-meta">
+                <span>分类：${item.category}</span>
+                <span class="toggle-hint">${isOpen ? '点击收起 ▲' : '点击查看步骤 ▼'}</span>
+              </div>
+            </div>
+            <div class="card-body">
+              <div class="sec">
+                <div class="sec-label">📌 一句话原因</div>
+                <p class="reason-text">${item.reason}</p>
+                ${imgHtml}
+              </div>
+              <div class="sec">
+                <div class="sec-label">🛠️ 排查与处理步骤</div>
+                <ol class="steps">${stepsHtml}</ol>
+              </div>
+              <div class="sec redline-box">
+                <div class="sec-label">⚠️ 红线与升级判断</div>
+                <div>${item.redline}</div>
+              </div>
+              <details class="handoff-details">
+                <summary>📞 现场搞不定要上报？点开看留痕提示</summary>
+                <p>${item.handoff}</p>
+              </details>
+            </div>
+          </article>
+        `;
+      }).join('');
+
+      afferaCardList.querySelectorAll('.card-head').forEach((head) => {
+        head.addEventListener('click', () => {
+          const card = head.parentElement;
+          const willOpen = !card.classList.contains('open');
+          card.classList.toggle('open', willOpen);
+          head.querySelector('.toggle-hint').textContent = willOpen ? '点击收起 ▲' : '点击查看步骤 ▼';
+        });
+      });
+    }
+
+    afferaSearchInput.addEventListener('input', () => {
+      const val = afferaSearchInput.value;
+      afferaClearBtn.style.display = val ? 'block' : 'none';
+      renderAfferaList(val, true);
+    });
+
+    afferaClearBtn.addEventListener('click', () => {
+      afferaSearchInput.value = '';
+      afferaClearBtn.style.display = 'none';
+      renderAfferaList('', false);
+      afferaSearchInput.focus();
+    });
+
+    async function loadAfferaData() {
+      try {
+        const res = await fetch('./data/affera.json');
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const data = await res.json();
+        afferaItems = data.items || [];
+        afferaUpdateText.textContent = `更新于 ${data.updatedAt || ''}`;
+      } catch (err) {
+        afferaCountText.textContent = '本地直接打开模式：请通过本地预览服务访问以加载 affera.json';
+      }
+      renderAfferaChips();
+      renderAfferaList('', false);
+    }
+
+    loadAfferaData();
 
     // 5. 注册 PWA Service Worker（离线缓存）
     if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {

@@ -1,9 +1,10 @@
-const CACHE_NAME = 'cas-error-guide-v24';
+const CACHE_NAME = 'cas-error-guide-v28';
 const ASSETS = [
   './',
   './index.html',
   './manifest.json',
-  './data/cryo.json'
+  './data/cryo.json',
+  './data/affera.json'
 ];
 
 self.addEventListener('install', (event) => {

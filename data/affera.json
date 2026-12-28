@@ -1,0 +1,588 @@
+{
+  "device": "Affera",
+  "source": "D01414971 Rev N §7 Troubleshooting (Effective 08JAN2027, p135-149)",
+  "version": "2026-12-28-v1",
+  "updatedAt": "2026-12-28",
+  "items": [
+    {
+      "code": "CIU Offline",
+      "title": "CIU 离线 / 无法校准 / 工作站卡死",
+      "category": "CIU / 通信",
+      "severity": "critical",
+      "severityLabel": "系统通信中断",
+      "keywords": [
+        "CIU",
+        "Offline",
+        "离线",
+        "Cannot Calibrate",
+        "无法校准",
+        "卡死",
+        "frozen",
+        "HexaMAP",
+        "10.0.0.20",
+        "Select a Preset",
+        "Generator Not Connected"
+      ],
+      "reason": "工作站与 CIU（或 RFG/Remote 链路）通信中断，导致无法校准或定位参考信息丢失。",
+      "steps": [
+        "先查 CIU 本体状态：确认已通电、后部散热风扇在转、内部绿色 LED 亮起、所有线缆已插紧。",
+        "看工作站顶栏文字分流：① 若显示「Select a Preset」→ 查 RFG ↔ CIU 通信通路（重插/更换网线或光纤，重启 CIU、PFG、RFG）；② 若显示「Generator Not Connected」→ 查 Workstation ↔ Remote ↔ RFG 通路。",
+        "若配有 RFG → Remote → Workstation 连接，笔记本接 Remote 打开命令行分别 Ping：RFG (10.0.0.10)、CIU (10.0.0.20)、Workstation (10.0.0.30)、Remote (10.0.0.11)。",
+        "以上无效时，切到本页「🛠️ 高级诊断与红线」依次做：Preset 同步测试 → 网口测试 → Remote 旁路直连 → 笔记本直连 CIU Ping 10.0.0.20 → 时间同步恢复。"
+      ],
+      "redline": "重启涉及逻辑通信的 CIU 前须等待约 2 分钟。若更换线缆、切换网口、时间同步恢复后 CIU 仍离线，或直连 Ping 10.0.0.20 不通（而其他节点均通），说明 CIU 网络模块故障需更换硬件，立即联系技术支持。",
+      "handoff": "记录工作站顶栏提示文字、四节点 Ping 结果、是否做过 Remote 旁路及时间同步恢复、主机/CIU 序列号。",
+      "image": "./assets/affera_ciu_offline.jpg",
+      "imageCaption": "CIU Offline 实拍：Cannot calibrate: HexaMap™ is offline"
+    },
+    {
+      "code": "Generator Not Connected",
+      "title": "发生器未连接（Workstation ↔ Remote ↔ RFG）",
+      "category": "CIU / 通信",
+      "severity": "critical",
+      "severityLabel": "系统通信中断",
+      "keywords": [
+        "Generator Not Connected",
+        "发生器未连接",
+        "RFG",
+        "Remote",
+        "Workstation",
+        "网线",
+        "光纤"
+      ],
+      "reason": "工作站、Remote 遥控端与 RFG 发生器之间的以太网或光纤通信链断开。",
+      "steps": [
+        "重点核查两段链路：Workstation ↔ Remote 与 Remote ↔ RFG。",
+        "重新插拔两端以太网线或光纤通信线，确认接口指示灯亮起。",
+        "如重插无效，更换备用以太网线或光纤线。",
+        "按标准开关机时序重启受影响组件（断电等待 10–30 秒再上电）；必要时做 Remote 旁路直连测试（Cart 1.0：RFG 直连工作站；Cart 2.0：隔离器直连工作站）。"
+      ],
+      "redline": "更换线缆并重启后仍持续报 Generator Not Connected，或旁路 Remote 后仍无法通信，停止排查并联系技术支持。",
+      "handoff": "记录 Cart 版本（1.0/2.0）、旁路 Remote 测试结果、更换线缆情况及序列号。"
+    },
+    {
+      "code": "Error 91",
+      "title": "PFG 到 CIU 通信错误（常见开机瞬态告警）",
+      "category": "通信错误码",
+      "severity": "warning",
+      "severityLabel": "通信告警（高频）",
+      "keywords": [
+        "91",
+        "Error 91",
+        "PFG",
+        "CIU",
+        "GenComm",
+        "Reset Warnings",
+        "通信"
+      ],
+      "reason": "PFG 与 CIU 之间通信中断或开机握手瞬态延迟。",
+      "steps": [
+        "完整阅读告警详情后，先点击「Reset Warnings（复位告警）」——开机阶段很多 91 为瞬态告警，复位后即可清除。",
+        "若告警复现，重新插拔 PFG 与 CIU 之间的 GenComm 通信线缆。",
+        "若仍复现，更换备用 GenComm 通信线缆。",
+        "按顺序重启 CIU、PFG、RFG（CIU 断电重启前等待约 2 分钟）。"
+      ],
+      "redline": "换线并重启 CIU/PFG/RFG 后仍持续报 Error 91，属于通信接口或硬件故障，联系技术支持。",
+      "handoff": "记录报错截图、是否开机阶段出现、Reset Warnings 及换线后的结果。"
+    },
+    {
+      "code": "Error 71 / 81 / 90",
+      "title": "RFG ↔ PFG 通信错误",
+      "category": "通信错误码",
+      "severity": "critical",
+      "severityLabel": "发生器通信故障",
+      "keywords": [
+        "71",
+        "81",
+        "90",
+        "RFG",
+        "PFG",
+        "GenComm",
+        "POT",
+        "通信"
+      ],
+      "reason": "RFG 与 PFG 之间的内部/互联通信链路异常（含任意 POT 或 RFG Comm Error）。",
+      "steps": [
+        "先尝试重启整套机柜（Power cycle RFG and PFG，断电等 10–30 秒）。",
+        "检查并重新插拔 RFG 与 PFG 之间的通信线缆（Gen Comm cable）。",
+        "如故障依旧，更换一根新的 Gen Comm 通信线缆并再次重启 RFG 和 PFG。"
+      ],
+      "redline": "更换通信线缆并重启后仍持续报 71 / 81 / 90，联系技术支持排查 RFG/PFG 硬件。",
+      "handoff": "记录具体错误码（71/81/90）、换线前后表现及 RFG/PFG 序列号。"
+    },
+    {
+      "code": "Error 94",
+      "title": "Remote 遥控通信错误",
+      "category": "通信错误码",
+      "severity": "warning",
+      "severityLabel": "遥控通信异常",
+      "keywords": [
+        "94",
+        "Error 94",
+        "Remote",
+        "遥控",
+        "Enable remote",
+        "光纤",
+        "网线"
+      ],
+      "reason": "RFG 与 Remote 遥控端之间的以太网或光纤通信中断，或 RFG 端遥控使能状态异常。",
+      "steps": [
+        "检查并重新插拔两端以太网或光纤连接线。",
+        "在 RFG 的 Settings（设置）界面中，切换「Enable remote」开关并等待 5 秒。",
+        "复位（Reset）RFG。",
+        "若仍报错，更换通信线缆，并按序重启 Remote、RFG 和 PFG。"
+      ],
+      "redline": "完成线缆更换与三件重启后仍报 Error 94，联系技术支持。",
+      "handoff": "记录连接方式（网线/光纤）、RFG Enable remote 操作结果及序列号。"
+    },
+    {
+      "code": "Error 52",
+      "title": "灌注泵通信失败（Pump ↔ RFG）",
+      "category": "通信错误码",
+      "severity": "warning",
+      "severityLabel": "泵通信中断",
+      "keywords": [
+        "52",
+        "Error 52",
+        "Pump",
+        "泵",
+        "串口",
+        "serial",
+        "通信"
+      ],
+      "reason": "灌注泵（Pump）与 RFG 之间的串口通信线松动、损坏或握手失败。",
+      "steps": [
+        "检查 Pump ↔ RFG 之间的串口线（Serial cable）连接。",
+        "拔下并重新插紧串口线两端。",
+        "如仍报错，更换备用串口线。",
+        "按标准时序重启系统（Power cycle system）。"
+      ],
+      "redline": "更换串口线并重启后仍报 Error 52，联系技术支持排查泵或 RFG 串口硬件。",
+      "handoff": "记录报错照片、换线情况及 Pump/RFG 序列号。",
+      "image": "./assets/affera_err_52.jpg",
+      "imageCaption": "Error 052 实拍：Pump Communication Failure（含 Reset warnings 按钮）"
+    },
+    {
+      "code": "Cart 2.0 Network",
+      "title": "Prism 2 Cart 2.0 网络离线精准定位",
+      "category": "CIU / 通信",
+      "severity": "critical",
+      "severityLabel": "台车网络故障",
+      "keywords": [
+        "Cart 2.0",
+        "Prism 2",
+        "网络",
+        "交换机",
+        "Switch",
+        "Galvanic Isolator",
+        "隔离器",
+        "光纤",
+        "Generator offline",
+        "CIU offline"
+      ],
+      "reason": "Cart 2.0 经由网络交换机与隔离器组网，可根据「哪个设备离线」直接锁定故障网段。",
+      "steps": [
+        "仅报「Generator offline」：重点检查 RFG → Network Switch（网络交换机）之间的网线。",
+        "仅报「CIU offline」：重点检查 CIU → Network Switch（网络交换机）之间的网线。",
+        "同时报「Generator offline + CIU offline」：依次检查 ① 隔离器（Galvanic Isolator）→ Remote 网线；② 交换机 → Remote 光纤；③ Remote → Workstation 网线。",
+        "对定位到的线缆执行重插或更换，并重启受影响组件。"
+      ],
+      "redline": "更换对应网段线缆/光纤并重启后仍离线，联系技术支持排查交换机、隔离器或设备网口。",
+      "handoff": "记录具体离线组合（单 Generator / 单 CIU / 双离线）及已换线缆位置。"
+    },
+    {
+      "code": "RFG HTTP Error",
+      "title": "RFG HTTP 通信错误",
+      "category": "CIU / 通信",
+      "severity": "warning",
+      "severityLabel": "网络通信异常",
+      "keywords": [
+        "HTTP",
+        "RFG HTTP",
+        "Ethernet",
+        "网线",
+        "CIU"
+      ],
+      "reason": "RFG 与 CIU 之间的以太网通信异常导致 HTTP 请求失败。",
+      "steps": [
+        "检查并重新插拔 RFG 与 CIU 之间的以太网线。",
+        "观察 RJ45 网口链路/活动指示灯是否正常点亮。",
+        "必要时更换网线并重启 RFG 与 CIU。"
+      ],
+      "redline": "换线并重启后仍报 RFG HTTP Error，联系技术支持。",
+      "handoff": "记录报错截图、网口指示灯状态及 RFG/CIU 序列号。"
+    },
+    {
+      "code": "CQM / CIU Tool",
+      "title": "FST 后 CQM/CIU 工具间歇断连",
+      "category": "工具 / 联机",
+      "severity": "warning",
+      "severityLabel": "服务工具异常",
+      "keywords": [
+        "CQM",
+        "CIU Tool",
+        "FST",
+        "间歇",
+        "断连",
+        "ping",
+        "10.0.0.10",
+        "10.0.0.20",
+        "10.0.0.30",
+        "网关",
+        "Gateway",
+        "wifi"
+      ],
+      "reason": "FST 未完全关闭、电脑 Wi-Fi 冲突或网卡默认网关误填为 10.0.0.30 导致握手不稳定。",
+      "steps": [
+        "重启工作站；打开 CQM Tool 或 CIU Tool 前，确保 FST 已完全关闭。",
+        "在电脑命令行 Ping 检查握手：RFG 输入 `ping 10.0.0.10`，CIU 输入 `ping 10.0.0.20`。",
+        "若 Ping 正常无延迟但工具仍断连，先关闭服务电脑的 Wi-Fi。",
+        "若关 Wi-Fi 仍未解决：进入 FST 网卡 IP 设置（参见手册 §6.8.5），将「Default Gateway（默认网关）」改为空白（不要填 10.0.0.30），点击 Save 后重启电脑。"
+      ],
+      "redline": "仅限非临床服务工具联机排查使用；若直连 Ping 不通请先核查网线与本机 IP（10.0.0.41）。",
+      "handoff": "记录 Ping 结果、本机 IP/网关配置及工具报错信息。"
+    },
+    {
+      "code": "Hi (RFG)",
+      "title": "RFG 显示「Hi」高阻抗（消融回路开路）",
+      "category": "发生器 RFG/PFG",
+      "severity": "critical",
+      "severityLabel": "回路开路 / 高阻抗",
+      "keywords": [
+        "Hi",
+        "高阻抗",
+        "impedance",
+        "回极板",
+        "Return Electrode",
+        "回路",
+        "RFG",
+        "PFG"
+      ],
+      "reason": "消融回路存在断点，回极板返回通路开路或不完整。",
+      "steps": [
+        "执行「回极板指示灯直连诊断法」：拔掉消融回极板连接线（ablation return link cable），将回极板适配器直接插到 RFG 左侧接口。",
+        "观察回极板指示灯：① 全部变绿 → 故障在 PFG 或消融回极板连接线，重点排查这两处。",
+        "② 指示灯依然报错 → 故障在 RFG 上游的回极板通路（贴片/适配器等）。",
+        "③ 仅有一个指示灯变红 → 把该接头换插到回极板适配器的另一个端口，看红灯是否跟随移动；若仍固定在同一通道，继续排查贴片、回极板适配器及 RFG。"
+      ],
+      "redline": "严禁在未隔离回路开路原因前强行消融；若确认 RFG 或 PFG 通道硬件故障，停机联系技术支持。",
+      "handoff": "记录直连 RFG 左侧口后的指示灯颜色变化、换口测试结果及设备序列号。",
+      "image": "./assets/affera_rfg_hi.jpg",
+      "imageCaption": "RFG 显示 Hi 高阻抗实拍（注意左下角 1 2 3 4 回极板指示灯全红）"
+    },
+    {
+      "code": "Error 10 / 41 / 2202",
+      "title": "发生器 / CPU 过温告警",
+      "category": "发生器 RFG/PFG",
+      "severity": "critical",
+      "severityLabel": "过温保护",
+      "keywords": [
+        "10",
+        "41",
+        "2202",
+        "过温",
+        "高温",
+        "temperature",
+        "CPU",
+        "散热",
+        "风扇"
+      ],
+      "reason": "发生器机箱散热受阻或 CPU 温度过高触发保护（10/41 为高温度条件，2202 为 CPU 过温）。",
+      "steps": [
+        "立即检查机柜及设备前后散热风道是否通畅。",
+        "清除风口附近的遮挡物（如帘布、包装、靠墙过近等）。",
+        "让设备充分冷却降温。",
+        "冷却后重新启动设备，观察是否恢复正常。"
+      ],
+      "redline": "环境散热正常、充分冷却重启后仍反复报过温，属于内部风扇或散热模组硬件故障，停机联系技术支持。",
+      "handoff": "记录错误码（10/41/2202）、机房环境温度、散热风扇运转情况及序列号。"
+    },
+    {
+      "code": "Error 22 / 23",
+      "title": "发生器输入供电故障",
+      "category": "发生器 RFG/PFG",
+      "severity": "critical",
+      "severityLabel": "供电异常",
+      "keywords": [
+        "22",
+        "23",
+        "供电",
+        "电源",
+        "Input power",
+        "插座"
+      ],
+      "reason": "医院市电输入异常、电压波动或电源连接不稳定。",
+      "steps": [
+        "检查医院墙壁插座供电是否正常、电源线是否插紧，必要时更换独立墙壁插座。",
+        "按标准时序彻底关机并重启系统（Power cycle system，断电等 10–30 秒）。"
+      ],
+      "redline": "确认医院供电正常且重启后仍报 22 / 23，属于设备内部电源模块故障，停机联系技术支持。",
+      "handoff": "记录错误码（22/23）、插座测试情况及设备序列号。"
+    },
+    {
+      "code": "Error 42 / 59",
+      "title": "发生器内部通信错误",
+      "category": "发生器 RFG/PFG",
+      "severity": "critical",
+      "severityLabel": "内部故障",
+      "keywords": [
+        "42",
+        "59",
+        "内部通信",
+        "Internal communication",
+        "RFG",
+        "PFG"
+      ],
+      "reason": "RFG 或 PFG 内部模块之间通信异常。",
+      "steps": [
+        "按标准时序关闭并重新启动 RFG 与 PFG（断电等待 10–30 秒后再上电）。",
+        "观察开机自检是否通过、告警是否清除。"
+      ],
+      "redline": "重启 RFG 与 PFG 后内部故障依然持续，必须立即联系技术支持。",
+      "handoff": "记录错误码（42/59）、重启前后现象及 RFG/PFG 序列号。"
+    },
+    {
+      "code": "Error 2200 / 2201 / 2203",
+      "title": "发生器存储 / 内存 / CPU 频率告警",
+      "category": "发生器 RFG/PFG",
+      "severity": "warning",
+      "severityLabel": "系统资源告警",
+      "keywords": [
+        "2200",
+        "2201",
+        "2203",
+        "Disk space",
+        "磁盘",
+        "Memory",
+        "内存",
+        "CPU frequency",
+        "频率"
+      ],
+      "reason": "2200＝磁盘空间极低；2201＝内存极低；2203＝CPU 频率偏低。",
+      "steps": [
+        "若为 Error 2200（磁盘空间极低）：不要自行清理系统文件，直接联系技术支持。",
+        "若为 Error 2201（内存低）或 2203（CPU 频率低）：通常会自动恢复。",
+        "若 2201 / 2203 未自动清除，重启 RFG 和 PFG（断电等 10–30 秒）。"
+      ],
+      "redline": "任何低磁盘空间告警（如 2200）均属于必须上报技术支持的红线；2201/2203 重启不消也需联系技术支持。",
+      "handoff": "记录具体错误码（2200/2201/2203）及发生器序列号。"
+    },
+    {
+      "code": "Error 48",
+      "title": "导管温度传感器故障（含冬季温差误报鉴别）",
+      "category": "导管与延长线",
+      "severity": "critical",
+      "severityLabel": "温控保护",
+      "keywords": [
+        "48",
+        "Error 48",
+        "温度",
+        "Temperature sensor",
+        "255",
+        "过冷",
+        "冬季",
+        "CQM",
+        "导管",
+        "延长线"
+      ],
+      "reason": "导管温度传感器读取异常；除线缆/导管故障外，冬季或库房与导管室冷热温差过大也极易触发。",
+      "steps": [
+        "断开并重新插紧导管延长线，同时确认所有接头完全干燥。",
+        "摸一下导管手柄是否冰凉：若库房温度远低于导管室，先让导管回温至室温后再重新连接。",
+        "若仍报错，依次尝试更换延长线 → 更换导管。",
+        "【CQM Tool 精准鉴别】打开 CQM Tool 查看各电极校准温度：① 若球体变红且所有电极均显示 255 → 大概率是导管过冷，回温后重测；② 若仅 1–2 个电极显示 255 → 换一根导管再测，若换导管后依然如此，则很可能是 PFG 需要更换。"
+      ],
+      "redline": "若 CQM Tool 显示个别电极 255 且更换导管后仍复现，高度怀疑 PFG 硬件故障，停机联系技术支持。",
+      "handoff": "记录导管批号/型号、CQM Tool 电极温度读数（全 255 还是个别 255）及换线/换导管结果。",
+      "image": "./assets/affera_err_48.jpg",
+      "imageCaption": "Error 48 实拍：Catheter Temperature Sensor Fault（温度显示 Hi）"
+    },
+    {
+      "code": "Error 1206",
+      "title": "导管芯片读取失败（Catheter chip read failed）",
+      "category": "导管与延长线",
+      "severity": "critical",
+      "severityLabel": "导管识别失败",
+      "keywords": [
+        "1206",
+        "Error 1206",
+        "芯片",
+        "chip",
+        "读取失败",
+        "延长线",
+        "导管",
+        "污染"
+      ],
+      "reason": "线缆接触不良、延长线损坏、接头进液/污染，或导管存储芯片通信异常。",
+      "steps": [
+        "检查接头是否干燥无液体/污渍，断开并重新插紧导管延长线。",
+        "若仍无法识别，重启机柜（Reboot stack）。",
+        "更换一根备用延长线。",
+        "若换延长线后仍报 1206，更换新导管。"
+      ],
+      "redline": "换完延长线和导管仍持续报 1206，联系技术支持排查主机接口。",
+      "handoff": "记录导管批号、接头有无污染迹象及换延长线/导管结果。"
+    },
+    {
+      "code": "Magnetic Interference",
+      "title": "磁干扰（导管变灰 / 斜纹 / 卡顿 / 不采点）",
+      "category": "磁定位与导航",
+      "severity": "warning",
+      "severityLabel": "定位受干扰",
+      "keywords": [
+        "磁干扰",
+        "Magnetic",
+        "MFG",
+        "变灰",
+        "斜纹",
+        "卡顿",
+        "不采点",
+        "金属",
+        "C臂",
+        "麻醉架"
+      ],
+      "reason": "磁场发生器（MFG）附近存在金属干扰源（C 臂球管/增强器、麻醉架、金属器械、导管手柄、床体金属件等），或线缆摆放不当。",
+      "steps": [
+        "移除 MFG 周围金属物，增大金属设备与 MFG 的距离；确认导管延长线没有压在磁铁/MFG 上方。",
+        "检查 MFG 线缆与导管连接是否牢固，确认 MFG 正常工作。",
+        "打开 CIU Tool → Device information，确认所有传感器均为绿色（Green）。"
+      ],
+      "redline": "⚠️ 严禁在 CIU 通电状态下插拔磁场发生器（MFG）线缆！插拔 MFG 线前必须先关闭 CIU 电源。",
+      "handoff": "记录现场金属干扰源位置、CIU Tool 传感器状态截图。"
+    },
+    {
+      "code": "Field / Alignment",
+      "title": "磁场强度超限 / 场对齐不良",
+      "category": "磁定位与导航",
+      "severity": "warning",
+      "severityLabel": "定位质量差",
+      "keywords": [
+        "Field strength",
+        "场强",
+        "alignment",
+        "对齐",
+        "贴片",
+        "Impedance grid",
+        "阻抗网格",
+        "MFG"
+      ],
+      "reason": "体表定位贴片位置不佳、患者/床位相对 MFG 偏移，或附近有金属干扰。",
+      "steps": [
+        "核查体表贴片系统（Patch system）粘贴与连接是否规范。",
+        "核查 MFG 摆放位置与相对对齐关系，移除附近金属源。",
+        "测试期间在地图上右键选择「Impedance grid quality（阻抗网格质量）」评估质量：绿色＝良好，蓝色＝可接受，红色＝差。"
+      ],
+      "redline": "若阻抗网格持续呈红色且校正贴片/MFG 位置无效，联系技术支持协助核查定位系统。",
+      "handoff": "记录贴片位置、MFG 相对位置及 Impedance grid quality 截图。"
+    },
+    {
+      "code": "Lead / RL Disconnected",
+      "title": "导联脱落 / RL RCG 断开",
+      "category": "磁定位与导航",
+      "severity": "warning",
+      "severityLabel": "ECG / 导联异常",
+      "keywords": [
+        "Lead",
+        "导联",
+        "RL",
+        "RCG",
+        "ECG",
+        "脱落",
+        "disconnected"
+      ],
+      "reason": "体表 ECG 导联（尤其是右下肢参考导联 RL）接触不良、脱落或导联线损坏。",
+      "steps": [
+        "检查患者体表导联（特别是 RL 导联）粘贴与扣接是否牢固。",
+        "在软件 Setup 界面核查导联状态。",
+        "检查导联线外观完整性，确认 ECG 信号恢复正常。"
+      ],
+      "redline": "更换导联线仍无信号，排查转接盒或 CIU ECG 输入口并联系技术支持。",
+      "handoff": "记录脱落导联名称及更换导联线后的结果。"
+    },
+    {
+      "code": "Pump (2600–2603)",
+      "title": "灌注泵硬件故障与资源告警",
+      "category": "灌注泵 Pump",
+      "severity": "critical",
+      "severityLabel": "灌注泵异常",
+      "keywords": [
+        "Pump",
+        "灌注泵",
+        "2600",
+        "2601",
+        "2602",
+        "2603",
+        "电机",
+        "Watchdog",
+        "磁盘",
+        "内存",
+        "CPU"
+      ],
+      "reason": "灌注泵电机/通信/看门狗/内部连接故障，或系统资源告警（2600 磁盘低、2601 内存低、2602 CPU 过温、2603 CPU 降频）。",
+      "steps": [
+        "若报 2600（Disk space low）：直接联系技术支持。",
+        "若报 2601 / 2602 / 2603 或一般硬件故障：重启灌注泵（Power cycle Pump）。",
+        "检查灌注泵电源与通信连接线是否牢固。",
+        "若重启后故障持续，准备更换灌注泵硬件。"
+      ],
+      "redline": "2600 磁盘告警或重启后仍持续的电机/看门狗/内部故障，停用该泵并联系技术支持更换。",
+      "handoff": "记录错误码（2600–2603 或硬件报错文本）及灌注泵序列号。"
+    },
+    {
+      "code": "NVIDIA / 1209",
+      "title": "工作站卡顿（NVIDIA 驱动失败）或数据保存失败（1209）",
+      "category": "工作站 Workstation",
+      "severity": "warning",
+      "severityLabel": "工作站软件/显卡异常",
+      "keywords": [
+        "NVIDIA",
+        "显卡",
+        "A4500",
+        "卡顿",
+        "慢",
+        "Slow",
+        "1209",
+        "Data save",
+        "保存失败",
+        "企鹅",
+        "Xorg"
+      ],
+      "reason": "工作站卡顿常因开机时 NVIDIA RTX A4500 显卡未初始化、退回 Intel 核显；Error 1209 为数据保存失败。",
+      "steps": [
+        "【排查卡顿 / NVIDIA 驱动】Prism 2 先尝试重启工作站；Prism 1 核查显卡驱动：进入 Settings → Display → Configure NVIDIA Settings。正常应打开控制面板并显示「企鹅图标」；若报错打不开则说明驱动未加载。",
+        "【排查 Error 1209 数据保存失败】① 先退出登录（Log out）；② 彻底重启工作站（Power cycle workstation）；③ 检查磁盘可用存储空间；④ 重启后恢复操作。"
+      ],
+      "redline": "若 NVIDIA 驱动反复初始化失败、出现低磁盘空间告警，或工作站卡在 Medtronic 界面且运行 Xorg 工具后仍无效，立即联系技术支持。",
+      "handoff": "记录 Prism 版本（1/2）、NVIDIA 控制面板报错截图、磁盘剩余空间及工作站序列号。",
+      "image": "./assets/affera_data_save.jpg",
+      "imageCaption": "数据保存失败告警实拍示意（Mapping data save failure）"
+    },
+    {
+      "code": "Bard / Claris / EGM",
+      "title": "多导记录仪缺 EGM / Bard 噪声 / Claris 缺 CS 信号",
+      "category": "多导记录仪接口",
+      "severity": "warning",
+      "severityLabel": "外接信号异常",
+      "keywords": [
+        "Bard",
+        "Claris",
+        "EGM",
+        "CS",
+        "多导",
+        "记录仪",
+        "RL",
+        "噪声",
+        "接地",
+        "Torx T10"
+      ],
+      "reason": "记录仪输出转接盒接触不良、Bard RL 驱动与接地配置不稳定，或 Claris 缺少盐水箱参考回路。",
+      "steps": [
+        "【Affera 有 EGM 但多导无信号】检查 Recording Interface Output Adapter（记录仪输出适配器）及其内部连接（必要时用 Torx T10 拆检）。",
+        "【Bard RL 驱动不稳定（ECG/心内噪声大、导管波浪形/失真、定位精度下降）】重点排查多导记录仪接地与装机时的 RL 驱动配置。",
+        "【Claris 系统缺失 CS 信号】确认 ECG 模拟器与盐水箱已连接——Claris 需要 RL 作为盐水箱与 ECG 线缆之间的参考。"
+      ],
+      "redline": "涉及打开适配器拆检（Torx T10）或修改记录仪接地配置时，仅限 FSE 在非临床状态下操作。",
+      "handoff": "记录医院多导品牌型号（Bard/Claris 等）、信号异常截图及接地/RL 配置情况。"
+    }
+  ]
+}
